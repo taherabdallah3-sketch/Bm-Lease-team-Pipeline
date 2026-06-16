@@ -336,7 +336,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
     <button class="modal-close" onclick="closeDetail()">✕</button>
   </div>
   <div id="pOwnerRow" style="display:none;margin-bottom:12px;">
-    <div class="panel-label">BD Specialist</div><div class="panel-value" id="pOwner"></div>
+    <div class="panel-label">Team member</div><div class="panel-value" id="pOwner"></div>
   </div>
   <div id="bossCommentSection" style="display:none;"></div>
   <div class="panel-section">
@@ -390,13 +390,12 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
 const STAGES = ['Meeting Set','Offer Sent','Investigation','Credit','ICC','Approval','Executed'];
 
 const USERS = [
-  { id:'taher',  name:'Taher',    role:'BD Specialist', pin:'1234', color:'#0057B8' },
-  { id:'user2',  name:'Member 2', role:'BD Specialist', pin:'1234', color:'#0a7c52' },
-  { id:'user3',  name:'Member 3', role:'BD Specialist', pin:'1234', color:'#9a5e00' },
-  { id:'user4',  name:'Member 4', role:'BD Specialist', pin:'1234', color:'#5b1fa3' },
-  { id:'user5',  name:'Member 5', role:'BD Specialist', pin:'1234', color:'#b91c1c' },
-  { id:'user6',  name:'Member 6', role:'BD Specialist', pin:'1234', color:'#0e7490' },
-  { id:'boss',   name:'Manager',  role:'Team Manager',  pin:'1234', color:'#c9a800', isBoss:true },
+  { id:'hisham',  name:'Hisham Selim',    pin:'1234', color:'#0057B8' },
+  { id:'mansour', name:'Mohamed Mansour', pin:'1234', color:'#0a7c52' },
+  { id:'taher',   name:'Taher Abdalla',   pin:'1234', color:'#9a5e00' },
+  { id:'ahmed',   name:'Ahmed Fahmy',     pin:'1234', color:'#5b1fa3' },
+  { id:'islam',   name:'Islam Sherif',    pin:'1234', color:'#b91c1c' },
+  { id:'boss',    name:'Reham',           pin:'1234', color:'#c9a800', isBoss:true },
 ];
 
 let currentUser=null, editingId=null, selectedStage='Meeting Set', activeStageFilter='all', bossView='overview', viewingDealId=null, viewingOwnerId=null, searchQuery='';
@@ -426,7 +425,7 @@ function buildLoginScreen(){
   document.getElementById('userGrid').innerHTML=USERS.map(u=>`
     <div class="user-btn ${u.isBoss?'boss':''}" onclick="selectUser('${u.id}')">
       <div class="user-avatar" style="background:${u.color}20;color:${u.color};">${initials(u.name)}</div>
-      <div class="user-name">${u.name}</div><div class="user-role">${u.role}</div>
+      <div class="user-name">${u.name}</div>
     </div>`).join('');
 }
 function selectUser(id){
@@ -851,5 +850,6 @@ function savePinChange(){
 /* ── INIT ── */
 buildLoginScreen();
 </script>
+<div style="text-align:center;padding:16px;font-size:11px;color:#ccc;">BM Lease Pipeline · v1.2 · Updated June 2026</div>
 </body>
 </html>
