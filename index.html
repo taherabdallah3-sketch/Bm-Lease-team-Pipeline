@@ -402,12 +402,61 @@ const USERS = [
 
 let currentUser=null, editingId=null, selectedStage='Meeting Set', activeStageFilter='all', bossView='overview', viewingDealId=null, viewingOwnerId=null, searchQuery='';
 
+/* ── SUPABASE ── */
+const SUPA_URL = 'https://wspqsfnzdhojmgfxknla.supabase.co';
+const SUPA_KEY = 'sb_publishable_B7dFdoTE1aa_nxC3nlU5XQ_fo8Z4bNn';
+
+async function supaFetch(path, method='GET', body=null){
+  const opts = { method, headers: { 'apikey': SUPA_KEY, 'Authorization': 'Bearer '+SUPA_KEY, 'Content-Type': 'application/json', 'Prefer': method==='POST'?'resolution=merge-duplicates':'' } };
+  if(body) opts.body = JSON.stringify(body);
+  const res = await fetch(SUPA_URL+'/rest/v1/'+path, opts);
+  if(method==='DELETE'||res.status===204) return [];
+  return res.json();
+}
+
 /* ── STORAGE ── */
-function getDeals(uid){ return JSON.parse(localStorage.getItem('bmlease_deals_'+uid)||'[]'); }
-function saveDeals(uid,d){ localStorage.setItem('bmlease_deals_'+uid,JSON.stringify(d)); }
-function getAllDeals(){ let a=[]; USERS.filter(u=>!u.isBoss).forEach(u=>getDeals(u.id).forEach(d=>a.push({...d,_owner:u.id,_ownerName:u.name,_ownerColor:u.color}))); return a; }
-function getBossComments(dealId){ return JSON.parse(localStorage.getItem('bmlease_bcomment_'+dealId)||'null'); }
-function saveBossComment(dealId,text){ localStorage.setItem('bmlease_bcomment_'+dealId,JSON.stringify({text,time:new Date().toISOString()})); }
+async function getDeals(uid){
+  const rows = await supaFetch('deals?user_id=eq.'+uid+'&order=created_at.desc');
+  return rows.map(r=>({
+    id:r.id, company:r.company, contact:r.contact, asset:r.asset, product:r.product,
+    size:r.size, timeline:r.timeline, source:r.source, stage:r.stage,
+    nextSteps:r.next_steps, followupDate:r.followup_date, stageNotes:r.stage_notes||{},
+    activityLog:r.activity_log||[], stageEnteredAt:r.stage_entered_at,
+    createdAt:r.created_at, updatedAt:r.updated_at
+  }));
+}
+async function saveDeals(uid, deals){ /* not used directly anymore */ }
+async function saveDealRow(uid, d){
+  await supaFetch('deals', 'POST', [{
+    id:d.id, user_id:uid, company:d.company, contact:d.contact, asset:d.asset||'',
+    product:d.product||'', size:d.size||'', timeline:d.timeline||'', source:d.source||'',
+    stage:d.stage, next_steps:d.nextSteps||'', followup_date:d.followupDate||'',
+    stage_notes:d.stageNotes||{}, activity_log:d.activityLog||[],
+    stage_entered_at:d.stageEnteredAt||'', created_at:d.createdAt||'', updated_at:d.updatedAt||''
+  }]);
+}
+async function deleteDealRow(id){ await supaFetch('deals?id=eq.'+id, 'DELETE'); }
+async function getAllDeals(){
+  const rows = await supaFetch('deals?order=created_at.desc');
+  return rows.map(r=>{
+    const u=USERS.find(x=>x.id===r.user_id)||{id:r.user_id,name:r.user_id,color:'#888'};
+    return {
+      id:r.id, company:r.company, contact:r.contact, asset:r.asset, product:r.product,
+      size:r.size, timeline:r.timeline, source:r.source, stage:r.stage,
+      nextSteps:r.next_steps, followupDate:r.followup_date, stageNotes:r.stage_notes||{},
+      activityLog:r.activity_log||[], stageEnteredAt:r.stage_entered_at,
+      createdAt:r.created_at, updatedAt:r.updated_at,
+      _owner:u.id, _ownerName:u.name, _ownerColor:u.color
+    };
+  });
+}
+async function getBossComments(dealId){
+  const rows = await supaFetch('boss_comments?deal_id=eq.'+dealId);
+  return rows.length ? rows[0] : null;
+}
+async function saveBossComment(dealId,text){
+  await supaFetch('boss_comments','POST',[{deal_id:dealId,text,time:new Date().toISOString()}]);
+}
 function genId(){ return Date.now().toString(36)+Math.random().toString(36).substr(2); }
 function stageIdx(s){ return STAGES.indexOf(s); }
 function stageCls(s){ return {'Meeting Set':'stage-meeting-set','Offer Sent':'stage-offer-sent','Investigation':'stage-investigation','Credit':'stage-credit','ICC':'stage-icc','Approval':'stage-approval','Executed':'stage-executed'}[s]||'stage-meeting-set'; }
@@ -482,8 +531,8 @@ function bootApp(){
 }
 
 /* ── NOTIFICATIONS ── */
-function showNotifications(){
-  const deals=getDeals(currentUser.id);
+async function showNotifications(){
+  const deals=await getDeals(currentUser.id);
   const overdue=deals.filter(d=>isOverdue(d));
   const today=new Date().toISOString().slice(0,10);
   const dueToday=deals.filter(d=>d.followupDate===today);
@@ -496,8 +545,9 @@ function showNotifications(){
 }
 
 /* ── MEMBER PIPELINE ── */
-function renderMemberPipeline(){
-  const deals=getDeals(currentUser.id);
+async function renderMemberPipeline(){
+  document.getElementById('mainPage').innerHTML='<div style="text-align:center;padding:4rem;color:#aaa;">Loading...</div>';
+  const deals=await getDeals(currentUser.id);
   let filtered=activeStageFilter==='all'?[...deals]:deals.filter(d=>d.stage===activeStageFilter);
   if(searchQuery) filtered=filtered.filter(d=>d.company.toLowerCase().includes(searchQuery)||d.contact.toLowerCase().includes(searchQuery));
   const total=deals.length;
@@ -564,8 +614,9 @@ function renderMemberPipeline(){
 function showBossView(view,btn){ bossView=view; document.querySelectorAll('.boss-tab').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); renderBossView(); }
 function renderBossView(){ bossView==='overview'?renderBossOverview():renderBossAllDeals(); }
 
-function renderBossOverview(){
-  const allDeals=getAllDeals(), members=USERS.filter(u=>!u.isBoss);
+async function renderBossOverview(){
+  document.getElementById('mainPage').innerHTML='<div style="text-align:center;padding:4rem;color:#aaa;">Loading...</div>';
+  const allDeals=await getAllDeals(), members=USERS.filter(u=>!u.isBoss);
   const total=allDeals.length, executed=allDeals.filter(d=>d.stage==='Executed').length, offers=allDeals.filter(d=>d.stage==='Offer Sent').length;
   let pipeVal=0; allDeals.filter(d=>d.stage!=='Executed').forEach(d=>{const n=parseFloat((d.size||'0').replace(/[^0-9.]/g,''));if(!isNaN(n))pipeVal+=n;});
   let execVal=0; allDeals.filter(d=>d.stage==='Executed').forEach(d=>{const n=parseFloat((d.size||'0').replace(/[^0-9.]/g,''));if(!isNaN(n))execVal+=n;});
@@ -588,7 +639,7 @@ function renderBossOverview(){
     </div>
     <div class="overview-grid">
       ${members.map(u=>{
-        const ud=getDeals(u.id);
+        const ud=await getDeals(u.id);
         let uPipe=0; ud.filter(d=>d.stage!=='Executed').forEach(d=>{const n=parseFloat((d.size||'0').replace(/[^0-9.]/g,''));if(!isNaN(n))uPipe+=n;});
         return `<div class="member-card">
           <div class="mc-header">
@@ -608,8 +659,9 @@ function renderBossOverview(){
     </div>`;
 }
 
-function renderBossAllDeals(){
-  const allDeals=getAllDeals();
+async function renderBossAllDeals(){
+  document.getElementById('mainPage').innerHTML='<div style="text-align:center;padding:4rem;color:#aaa;">Loading...</div>';
+  const allDeals=await getAllDeals();
   let filtered=activeStageFilter==='all'?[...allDeals]:allDeals.filter(d=>d.stage===activeStageFilter);
   if(searchQuery) filtered=filtered.filter(d=>d.company.toLowerCase().includes(searchQuery)||d._ownerName.toLowerCase().includes(searchQuery));
   document.getElementById('mainPage').innerHTML=`
@@ -697,11 +749,11 @@ function closeModal(){ document.getElementById('dealModal').classList.remove('op
 function handleModalClick(e){ if(e.target===document.getElementById('dealModal')) closeModal(); }
 function selectStage(btn,stage){ document.querySelectorAll('.stage-opt').forEach(b=>b.classList.remove('selected')); btn.classList.add('selected'); selectedStage=stage; }
 
-function saveDeal(){
+async function saveDeal(){
   const company=document.getElementById('fCompany').value.trim();
   const contact=document.getElementById('fContact').value.trim();
   if(!company||!contact){ alert('Please enter company name and contact.'); return; }
-  const deals=getDeals(currentUser.id);
+  const deals=await getDeals(currentUser.id);
   const now=new Date().toISOString();
   const stageNotes=getStageNotes();
   if(editingId){
@@ -717,23 +769,23 @@ function saveDeal(){
       const log=old.activityLog||[];
       if(changes.length) log.unshift({type:'edit',text:changes.join(', '),time:now,by:currentUser.name});
       const stageEnteredAt=(old.stage!==selectedStage)?now:old.stageEnteredAt;
-      deals[i]={...old,company,contact,asset:document.getElementById('fAsset').value.trim(),product:document.getElementById('fProduct').value,size:document.getElementById('fSize').value.trim(),timeline:document.getElementById('fTimeline').value.trim(),source:document.getElementById('fSource').value,stage:selectedStage,nextSteps:document.getElementById('fNextSteps').value.trim(),followupDate:document.getElementById('fFollowup').value,stageNotes,activityLog:log,stageEnteredAt,updatedAt:now};
+      const updated={...old,company,contact,asset:document.getElementById('fAsset').value.trim(),product:document.getElementById('fProduct').value,size:document.getElementById('fSize').value.trim(),timeline:document.getElementById('fTimeline').value.trim(),source:document.getElementById('fSource').value,stage:selectedStage,nextSteps:document.getElementById('fNextSteps').value.trim(),followupDate:document.getElementById('fFollowup').value,stageNotes,activityLog:log,stageEnteredAt,updatedAt:now};
+      await saveDealRow(currentUser.id, updated);
     }
   } else {
     const id=genId();
     const log=[{type:'create',text:'Deal created',time:now,by:currentUser.name}];
-    deals.unshift({id,company,contact,asset:document.getElementById('fAsset').value.trim(),product:document.getElementById('fProduct').value,size:document.getElementById('fSize').value.trim(),timeline:document.getElementById('fTimeline').value.trim(),source:document.getElementById('fSource').value,stage:selectedStage,nextSteps:document.getElementById('fNextSteps').value.trim(),followupDate:document.getElementById('fFollowup').value,stageNotes,activityLog:log,stageEnteredAt:now,createdAt:now,updatedAt:now});
+    const newDeal={id,company,contact,asset:document.getElementById('fAsset').value.trim(),product:document.getElementById('fProduct').value,size:document.getElementById('fSize').value.trim(),timeline:document.getElementById('fTimeline').value.trim(),source:document.getElementById('fSource').value,stage:selectedStage,nextSteps:document.getElementById('fNextSteps').value.trim(),followupDate:document.getElementById('fFollowup').value,stageNotes,activityLog:log,stageEnteredAt:now,createdAt:now,updatedAt:now};
+    await saveDealRow(currentUser.id, newDeal);
   }
-  saveDeals(currentUser.id,deals);
   closeModal();
   showNotifications();
   renderMemberPipeline();
 }
 
-function deleteDeal(id){
+async function deleteDeal(id){
   if(!confirm('Delete this deal?')) return;
-  let deals=getDeals(currentUser.id).filter(d=>d.id!==id);
-  saveDeals(currentUser.id,deals);
+  await deleteDealRow(id);
   if(viewingDealId===id) closeDetail();
   showNotifications();
   renderMemberPipeline();
@@ -741,8 +793,8 @@ function deleteDeal(id){
 function setFilter(stage,btn){ activeStageFilter=stage; if(currentUser.isBoss) renderBossAllDeals(); else renderMemberPipeline(); }
 
 /* ── DETAIL PANEL ── */
-function openDetail(id,isBossView,ownerId){
-  const deals=isBossView?getDeals(ownerId):getDeals(currentUser.id);
+async function openDetail(id,isBossView,ownerId){
+  const deals=isBossView?await getDeals(ownerId):await getDeals(currentUser.id);
   const d=deals.find(x=>x.id===id); if(!d) return;
   viewingDealId=id; viewingOwnerId=ownerId||currentUser.id;
   document.getElementById('pCompany').textContent=d.company;
@@ -780,7 +832,7 @@ function openDetail(id,isBossView,ownerId){
     document.getElementById('pOwnerRow').style.display='block';
     document.getElementById('panelEditBtn').style.display='none';
     // Boss comment section
-    const bc=getBossComments(id);
+    const bc=await getBossComments(id);
     document.getElementById('bossCommentSection').style.display='block';
     document.getElementById('bossCommentSection').innerHTML=`
       <div class="boss-comment-box">
@@ -793,7 +845,7 @@ function openDetail(id,isBossView,ownerId){
     document.getElementById('pOwnerRow').style.display='none';
     document.getElementById('panelEditBtn').style.display='block';
     // Show boss comment to member (read only)
-    const bc=getBossComments(id);
+    const bc=await getBossComments(id);
     document.getElementById('bossCommentSection').style.display=bc?'block':'none';
     if(bc) document.getElementById('bossCommentSection').innerHTML=`
       <div class="boss-comment-box">
@@ -806,10 +858,10 @@ function openDetail(id,isBossView,ownerId){
   document.getElementById('detailPanel').classList.add('open');
 }
 
-function saveBossCommentUI(dealId){
+async function saveBossCommentUI(dealId){
   const text=document.getElementById('bossCommentInput').value.trim();
   if(!text) return;
-  saveBossComment(dealId,text);
+  await saveBossComment(dealId,text);
   openDetail(dealId,true,viewingOwnerId);
 }
 
@@ -817,8 +869,8 @@ function closeDetail(){ document.getElementById('detailOverlay').classList.remov
 function editFromPanel(){ const id=viewingDealId; closeDetail(); if(id) openEditModal(id); }
 
 /* ── EXPORT TO EXCEL ── */
-function exportToExcel(allTeam){
-  const deals=allTeam?getAllDeals():getDeals(currentUser.id);
+async function exportToExcel(allTeam){
+  const deals=allTeam?await getAllDeals():await getDeals(currentUser.id);
   const headers=allTeam?['Specialist','Company','Contact','Stage','Product','Deal Size','Follow-up','Timeline','Next Steps','Age (days)']:['Company','Contact','Stage','Product','Deal Size','Follow-up','Timeline','Next Steps','Age (days)'];
   const rows=deals.map(d=>{
     const base=[d.company,d.contact,d.stage,d.product||'',d.size||'',d.followupDate||'',d.timeline||'',d.nextSteps||'',dealAge(d)];
@@ -852,6 +904,6 @@ function savePinChange(){
 /* ── INIT ── */
 buildLoginScreen();
 </script>
-<div style="text-align:center;padding:16px;font-size:11px;color:#ccc;">BM Lease Pipeline · v1.3 · Updated June 2026</div>
+<div style="text-align:center;padding:16px;font-size:11px;color:#ccc;">BM Lease Pipeline · v2.0 · Updated June 2026</div>
 </body>
 </html>
