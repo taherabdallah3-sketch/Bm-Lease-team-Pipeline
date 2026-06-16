@@ -101,6 +101,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
 .product-tag { font-size: 11px; font-weight: 500; padding: 2px 7px; border-radius: 4px; display: inline-block; }
 .tag-slb { background: #e0f2ee; color: #085041; }
 .tag-dl { background: #ddeeff; color: #0c447c; }
+.tag-fac { background: #f5e6ff; color: #5b1fa3; }
 .age-chip { font-size: 11px; padding: 2px 7px; border-radius: 10px; font-weight: 500; }
 .age-ok { background: #f0f0f0; color: #666; }
 .age-warn { background: #fff3e0; color: #7a4400; }
@@ -287,6 +288,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
         <select class="form-select" id="fProduct">
           <option value="SLB">Sale & leaseback</option>
           <option value="DL">Direct lease</option>
+          <option value="FAC">Factoring</option>
           <option value="TBD">To be determined</option>
         </select>
       </div>
@@ -544,7 +546,7 @@ function renderMemberPipeline(){
         <div class="deal-row th-own ${isOverdue(d)?'overdue-row':''}" onclick="openDetail('${d.id}',false)">
           <div><div class="deal-company">${d.company}</div><div class="deal-contact">${d.contact}</div><div class="deal-meta"><span>${d.source||''}</span></div></div>
           <div><span class="stage-badge ${stageCls(d.stage)}">${d.stage}</span></div>
-          <div><span class="product-tag ${d.product==='SLB'?'tag-slb':d.product==='DL'?'tag-dl':''}">${d.product||'—'}</span></div>
+          <div><span class="product-tag ${d.product==='SLB'?'tag-slb':d.product==='DL'?'tag-dl':d.product==='FAC'?'tag-fac':''}">${d.product||'—'}</span></div>
           <div>${followupChip(d.followupDate)}</div>
           <div>${ageChip(dealAge(d))}</div>
           <div style="font-size:13px;">${d.size?d.size+' EGP':'—'}</div>
@@ -630,7 +632,7 @@ function renderBossAllDeals(){
           <div><div class="deal-company">${d.company}</div><div class="deal-contact">${d.contact}</div></div>
           <div><span class="member-chip" style="background:${d._ownerColor}15;color:${d._ownerColor};"><span class="dot" style="background:${d._ownerColor};">${initials(d._ownerName)}</span>${d._ownerName}</span></div>
           <div><span class="stage-badge ${stageCls(d.stage)}">${d.stage}</span></div>
-          <div><span class="product-tag ${d.product==='SLB'?'tag-slb':d.product==='DL'?'tag-dl':''}">${d.product||'—'}</span></div>
+          <div><span class="product-tag ${d.product==='SLB'?'tag-slb':d.product==='DL'?'tag-dl':d.product==='FAC'?'tag-fac':''}">${d.product||'—'}</span></div>
           <div>${followupChip(d.followupDate)}</div>
           <div>${ageChip(dealAge(d))}</div>
           <div style="font-size:13px;">${d.size?d.size+' EGP':'—'}</div>
@@ -745,7 +747,7 @@ function openDetail(id,isBossView,ownerId){
   viewingDealId=id; viewingOwnerId=ownerId||currentUser.id;
   document.getElementById('pCompany').textContent=d.company;
   document.getElementById('pContact').textContent=d.contact;
-  document.getElementById('pProduct').textContent=d.product==='SLB'?'Sale & leaseback':d.product==='DL'?'Direct lease':'TBD';
+  document.getElementById('pProduct').textContent=d.product==='SLB'?'Sale & leaseback':d.product==='DL'?'Direct lease':d.product==='FAC'?'Factoring':'TBD';
   document.getElementById('pSize').textContent=d.size?d.size+' EGP':'—';
   document.getElementById('pAsset').textContent=d.asset||'—';
   document.getElementById('pTimeline').textContent=d.timeline||'—';
@@ -850,6 +852,6 @@ function savePinChange(){
 /* ── INIT ── */
 buildLoginScreen();
 </script>
-<div style="text-align:center;padding:16px;font-size:11px;color:#ccc;">BM Lease Pipeline · v1.2 · Updated June 2026</div>
+<div style="text-align:center;padding:16px;font-size:11px;color:#ccc;">BM Lease Pipeline · v1.3 · Updated June 2026</div>
 </body>
 </html>
