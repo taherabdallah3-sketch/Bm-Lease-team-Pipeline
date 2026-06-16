@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BM Lease — Team Pipeline</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f3; color: #1a1a1a; min-height: 100vh; }
+
+.login-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem; }
+.login-box { background: #fff; border-radius: 16px; border: 1px solid #e5e5e5; padding: 32px; width: 100%; max-width: 440px; }
+.login-logo { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+.login-logo span { color: #0057B8; }
+.login-subtitle { font-size: 13px; color: #888; margin-bottom: 24px; }
+.login-title { font-size: 15px; font-weight: 600; margin-bottom: 14px; }
+.user-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 20px; }
+.user-btn { padding: 12px; border: 1px solid #e5e5e5; border-radius: 10px; background: #fff; cursor: pointer; text-align: center; transition: all 0.15s; }
+.user-btn:hover { border-color: #0057B8; background: #f0f5ff; }
+.user-btn.selected { border-color: #0057B8; background: #f0f5ff; }
+.user-btn.boss { grid-column: 1 / -1; border-color: #e0c97a; background: #fffdf0; }
+.user-btn.boss:hover, .user-btn.boss.selected { border-color: #c9a800; background: #fffae0; }
+.user-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; margin: 0 auto 6px; }
+.user-name { font-size: 13px; font-weight: 500; }
+.user-role { font-size: 11px; color: #aaa; }
+.pin-section { margin-top: 4px; }
+.pin-label { font-size: 12px; font-weight: 500; color: #555; margin-bottom: 6px; }
+.pin-row { display: flex; gap: 8px; }
+.pin-input { flex: 1; padding: 10px 12px; border: 1px solid #e0e0e0; border-radius: 8px; font-size: 15px; letter-spacing: 4px; text-align: center; }
+.pin-input:focus { outline: none; border-color: #0057B8; }
+.login-btn { width: 100%; padding: 11px; background: #0057B8; color: #fff; border: none; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; margin-top: 10px; }
+.login-btn:hover { background: #004a9e; }
+.login-error { font-size: 12px; color: #dc2626; margin-top: 8px; text-align: center; display: none; }
+
+.topbar { background: #fff; border-bottom: 1px solid #e5e5e5; padding: 0 1.5rem; display: flex; align-items: center; justify-content: space-between; height: 56px; position: sticky; top: 0; z-index: 50; }
+.topbar-left { display: flex; align-items: center; gap: 12px; }
+.logo { font-size: 15px; font-weight: 600; }
+.logo span { color: #0057B8; }
+.tagline { font-size: 12px; color: #888; border-left: 1px solid #e5e5e5; padding-left: 10px; }
+.user-chip { display: flex; align-items: center; gap: 7px; background: #f0f5ff; border: 1px solid #c7d9f5; border-radius: 20px; padding: 4px 12px 4px 6px; }
+.chip-avatar { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; }
+.chip-name { font-size: 12px; font-weight: 500; color: #0057B8; }
+.topbar-btn { font-size: 12px; color: #555; background: #fff; border: 1px solid #e5e5e5; border-radius: 6px; padding: 5px 11px; cursor: pointer; white-space: nowrap; }
+.topbar-btn:hover { border-color: #0057B8; color: #0057B8; }
+.topbar-btn.danger:hover { border-color: #dc2626; color: #dc2626; }
+
+.boss-tabs { display: flex; gap: 0; padding: 0 1.5rem; background: #fff; border-bottom: 1px solid #e5e5e5; overflow-x: auto; }
+.boss-tab { padding: 10px 16px; font-size: 13px; color: #666; border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; background: none; border-top: none; border-left: none; border-right: none; }
+.boss-tab.active { color: #0057B8; border-bottom-color: #0057B8; font-weight: 500; }
+
+/* NOTIFICATION BANNER */
+.notif-banner { background: #fff8e1; border-bottom: 1px solid #ffe082; padding: 10px 1.5rem; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.notif-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #7a4400; background: #fff; border: 1px solid #ffe082; border-radius: 20px; padding: 4px 10px; }
+.notif-item.overdue { background: #fff5f5; border-color: #fca5a5; color: #dc2626; }
+.notif-label { font-size: 12px; font-weight: 600; color: #7a4400; white-space: nowrap; }
+
+.page { max-width: 1150px; margin: 0 auto; padding: 1.5rem; }
+.page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 10px; }
+.page-header h1 { font-size: 22px; font-weight: 600; margin-bottom: 4px; }
+.page-header p { font-size: 14px; color: #666; }
+.page-header-actions { display: flex; gap: 8px; align-items: center; }
+
+.metrics { display: grid; gap: 10px; margin-bottom: 1.5rem; }
+.metric-card { background: #fff; border: 1px solid #e5e5e5; border-radius: 10px; padding: 12px 14px; }
+.metric-label { font-size: 11px; color: #888; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.4px; }
+.metric-value { font-size: 20px; font-weight: 600; }
+.metric-card.blue .metric-value { color: #0057B8; }
+.metric-card.green .metric-value { color: #0a7c52; }
+.metric-card.amber .metric-value { color: #9a5e00; }
+
+/* SEARCH */
+.search-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; }
+.search-input { flex: 1; max-width: 320px; padding: 8px 12px 8px 34px; border: 1px solid #e0e0e0; border-radius: 8px; font-size: 13px; background: #fff url("data:image/svg+xml,%3Csvg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23aaa' stroke-width='2' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E") no-repeat 10px center; }
+.search-input:focus { outline: none; border-color: #0057B8; }
+
+.filter-bar { display: flex; gap: 6px; margin-bottom: 1rem; flex-wrap: wrap; align-items: center; }
+.filter-label { font-size: 12px; color: #888; }
+.stage-pill { font-size: 12px; padding: 5px 12px; border-radius: 20px; border: 1px solid #e0e0e0; background: #fff; color: #555; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+.stage-pill:hover { border-color: #0057B8; color: #0057B8; }
+.stage-pill.active { background: #0057B8; border-color: #0057B8; color: #fff; }
+
+.deals-table { background: #fff; border: 1px solid #e5e5e5; border-radius: 12px; overflow: hidden; }
+.table-header { padding: 10px 16px; background: #f8f8f8; border-bottom: 1px solid #e5e5e5; font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.4px; gap: 10px; display: grid; }
+.deal-row { padding: 12px 16px; border-bottom: 1px solid #f0f0f0; gap: 10px; align-items: center; cursor: pointer; transition: background 0.1s; display: grid; }
+.deal-row:last-child { border-bottom: none; }
+.deal-row:hover { background: #fafafa; }
+.deal-row.overdue-row { border-left: 3px solid #dc2626; }
+.th-own { grid-template-columns: 2fr 1.3fr 1fr 1fr 0.8fr 0.8fr 0.8fr 70px; }
+.th-member { grid-template-columns: 1.8fr 1.2fr 1.3fr 1fr 1fr 0.8fr 0.8fr 70px; }
+.deal-company { font-size: 14px; font-weight: 500; margin-bottom: 2px; }
+.deal-contact { font-size: 12px; color: #888; }
+.deal-meta { font-size: 11px; color: #aaa; display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+.stage-badge { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 20px; white-space: nowrap; display: inline-block; }
+.stage-meeting-set { background: #ddeeff; color: #0c447c; }
+.stage-offer-sent { background: #fff3e0; color: #7a4400; }
+.stage-investigation { background: #f5e6ff; color: #5b1fa3; }
+.stage-credit { background: #fce7f3; color: #9d174d; }
+.stage-icc { background: #fef3c7; color: #92400e; }
+.stage-approval { background: #d1fae5; color: #065f46; }
+.stage-executed { background: #e0f2ee; color: #085041; }
+.product-tag { font-size: 11px; font-weight: 500; padding: 2px 7px; border-radius: 4px; display: inline-block; }
+.tag-slb { background: #e0f2ee; color: #085041; }
+.tag-dl { background: #ddeeff; color: #0c447c; }
+.age-chip { font-size: 11px; padding: 2px 7px; border-radius: 10px; font-weight: 500; }
+.age-ok { background: #f0f0f0; color: #666; }
+.age-warn { background: #fff3e0; color: #7a4400; }
+.age-old { background: #fff0f0; color: #dc2626; }
+.followup-chip { font-size: 11px; padding: 2px 7px; border-radius: 10px; font-weight: 500; }
+.followup-ok { background: #e0f2ee; color: #085041; }
+.followup-soon { background: #fff3e0; color: #7a4400; }
+.followup-overdue { background: #fff0f0; color: #dc2626; }
+.row-actions { display: flex; gap: 4px; justify-content: flex-end; }
+.icon-btn { width: 28px; height: 28px; border-radius: 6px; border: 1px solid #e5e5e5; background: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #888; transition: all 0.15s; flex-shrink: 0; }
+.icon-btn:hover { border-color: #0057B8; color: #0057B8; }
+.icon-btn.delete:hover { border-color: #dc2626; color: #dc2626; }
+.no-deals-msg { padding: 2.5rem; text-align: center; color: #aaa; font-size: 14px; }
+.member-chip { display: inline-flex; align-items: center; gap: 5px; border-radius: 20px; padding: 2px 8px 2px 4px; font-size: 11px; font-weight: 500; }
+.member-chip .dot { width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 8px; font-weight: 700; color: #fff; }
+
+/* MODAL */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.35); display: none; align-items: center; justify-content: center; z-index: 100; padding: 1rem; }
+.modal-overlay.open { display: flex; }
+.modal { background: #fff; border-radius: 16px; padding: 24px; width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; }
+.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.modal-title { font-size: 17px; font-weight: 600; }
+.modal-close { width: 30px; height: 30px; border-radius: 50%; border: 1px solid #e5e5e5; background: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #888; font-size: 16px; }
+.modal-close:hover { background: #f5f5f5; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-group { display: flex; flex-direction: column; gap: 4px; }
+.form-group.full { grid-column: 1 / -1; }
+.form-label { font-size: 12px; font-weight: 500; color: #555; }
+.form-input, .form-select, .form-textarea { padding: 8px 11px; border: 1px solid #e0e0e0; border-radius: 8px; font-size: 13px; font-family: inherit; color: #1a1a1a; transition: border-color 0.15s; background: #fff; }
+.form-input:focus, .form-select:focus, .form-textarea:focus { outline: none; border-color: #0057B8; }
+.form-textarea { resize: vertical; min-height: 70px; }
+.stage-selector { display: flex; gap: 6px; flex-wrap: wrap; }
+.stage-opt { font-size: 12px; padding: 5px 11px; border-radius: 20px; border: 1px solid #e0e0e0; background: #fff; color: #555; cursor: pointer; transition: all 0.15s; }
+.stage-opt.selected { background: #0057B8; border-color: #0057B8; color: #fff; }
+.modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+.btn-cancel { padding: 8px 16px; border: 1px solid #e0e0e0; border-radius: 8px; background: #fff; color: #555; font-size: 14px; cursor: pointer; }
+.btn-save { padding: 8px 20px; background: #0057B8; color: #fff; border: none; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; }
+.btn-save:hover { background: #004a9e; }
+.btn-primary { display: flex; align-items: center; gap: 7px; padding: 8px 18px; background: #0057B8; color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.btn-primary:hover { background: #004a9e; }
+.btn-outline { display: flex; align-items: center; gap: 7px; padding: 8px 16px; background: #fff; color: #555; border: 1px solid #e0e0e0; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.btn-outline:hover { border-color: #0057B8; color: #0057B8; }
+
+/* STAGE NOTES TABS */
+.stage-notes-tabs { display: flex; gap: 0; flex-wrap: wrap; border-bottom: 1px solid #e5e5e5; margin-bottom: 8px; }
+.sn-tab { font-size: 12px; padding: 6px 12px; border-bottom: 2px solid transparent; cursor: pointer; color: #888; background: none; border-top: none; border-left: none; border-right: none; white-space: nowrap; }
+.sn-tab.active { color: #0057B8; border-bottom-color: #0057B8; font-weight: 500; }
+.stage-note-area { display: none; }
+.stage-note-area.active { display: block; }
+
+/* DETAIL PANEL */
+.detail-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.2); z-index: 90; display: none; }
+.detail-overlay.open { display: block; }
+.detail-panel { position: fixed; right: 0; top: 0; bottom: 0; width: 440px; background: #fff; border-left: 1px solid #e5e5e5; z-index: 95; overflow-y: auto; padding: 22px; transform: translateX(100%); transition: transform 0.25s ease; }
+.detail-panel.open { transform: translateX(0); }
+.panel-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+.panel-company { font-size: 18px; font-weight: 600; margin-bottom: 3px; }
+.panel-contact { font-size: 13px; color: #888; }
+.panel-section { margin-bottom: 14px; }
+.panel-label { font-size: 11px; font-weight: 600; color: #aaa; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 4px; }
+.panel-value { font-size: 13px; color: #1a1a1a; line-height: 1.6; }
+.stage-progress { display: flex; margin-bottom: 5px; }
+.stage-step { flex: 1; height: 4px; background: #eee; }
+.stage-step.done { background: #0057B8; }
+.stage-step:first-child { border-radius: 2px 0 0 2px; }
+.stage-step:last-child { border-radius: 0 2px 2px 0; }
+.stage-labels { display: flex; justify-content: space-between; font-size: 9px; color: #aaa; margin-top: 4px; margin-bottom: 14px; }
+
+/* ACTIVITY LOG */
+.activity-log { display: flex; flex-direction: column; gap: 8px; }
+.activity-item { display: flex; gap: 10px; align-items: flex-start; }
+.activity-dot { width: 8px; height: 8px; border-radius: 50%; background: #0057B8; flex-shrink: 0; margin-top: 5px; }
+.activity-dot.create { background: #0a7c52; }
+.activity-body { flex: 1; }
+.activity-text { font-size: 12px; color: #333; line-height: 1.5; }
+.activity-time { font-size: 11px; color: #aaa; margin-top: 2px; }
+
+/* BOSS COMMENT */
+.boss-comment-box { background: #fffdf0; border: 1px solid #ffe082; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+.boss-comment-label { font-size: 11px; font-weight: 600; color: #9a5e00; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 6px; }
+.boss-comment-text { font-size: 13px; color: #333; line-height: 1.5; }
+.boss-comment-time { font-size: 11px; color: #aaa; margin-top: 4px; }
+.boss-comment-input { width: 100%; padding: 8px 10px; border: 1px solid #ffe082; border-radius: 8px; font-size: 13px; font-family: inherit; background: #fff; resize: vertical; min-height: 60px; margin-bottom: 8px; }
+.boss-comment-input:focus { outline: none; border-color: #c9a800; }
+
+/* OVERVIEW */
+.overview-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+.member-card { background: #fff; border: 1px solid #e5e5e5; border-radius: 12px; padding: 16px; }
+.mc-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.mc-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0; }
+.mc-name { font-size: 14px; font-weight: 600; }
+.mc-stats { font-size: 12px; color: #888; }
+.mc-deals { display: flex; flex-direction: column; gap: 5px; }
+.mc-deal-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; background: #f8f8f8; border-radius: 6px; font-size: 12px; cursor: pointer; }
+.mc-deal-row:hover { background: #f0f0f0; }
+.mc-deal-name { font-weight: 500; color: #1a1a1a; flex: 1; }
+.mc-empty { font-size: 12px; color: #aaa; text-align: center; padding: 12px 0; }
+
+/* PIN MODAL */
+.pin-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.35); display: none; align-items: center; justify-content: center; z-index: 200; padding: 1rem; }
+.pin-modal-overlay.open { display: flex; }
+.pin-modal { background: #fff; border-radius: 14px; padding: 24px; width: 100%; max-width: 360px; }
+.pin-modal h3 { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+.pin-modal p { font-size: 13px; color: #666; margin-bottom: 16px; }
+.pin-form-group { margin-bottom: 10px; }
+.pin-form-label { font-size: 12px; font-weight: 500; color: #555; margin-bottom: 4px; display: block; }
+.pin-form-input { width: 100%; padding: 9px 12px; border: 1px solid #e0e0e0; border-radius: 8px; font-size: 15px; letter-spacing: 4px; text-align: center; font-family: inherit; }
+.pin-form-input:focus { outline: none; border-color: #0057B8; }
+.pin-modal-footer { display: flex; gap: 8px; margin-top: 14px; }
+.pin-msg { font-size: 12px; margin-top: 6px; display: none; }
+.pin-msg.error { color: #dc2626; }
+.pin-msg.success { color: #0a7c52; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (max-width: 768px) {
+  .overview-grid { grid-template-columns: 1fr; }
+  .th-member, .th-own { grid-template-columns: 1fr; }
+  .table-header { display: none; }
+  .detail-panel { width: 100%; }
+  .user-grid { grid-template-columns: 1fr; }
+  .metrics { grid-template-columns: repeat(2,1fr) !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen" class="login-screen">
+  <div class="login-box">
+    <div class="login-logo">BM <span>Lease</span></div>
+    <div class="login-subtitle">Team pipeline — select your account</div>
+    <div class="login-title">Who are you?</div>
+    <div class="user-grid" id="userGrid"></div>
+    <div class="pin-section" id="pinSection" style="display:none;">
+      <div class="pin-label" id="pinLabel">Enter your PIN</div>
+      <div class="pin-row">
+        <input class="pin-input" id="pinInput" type="password" maxlength="4" placeholder="••••" inputmode="numeric" onkeydown="if(event.key==='Enter') doLogin()">
+        <button class="login-btn" style="width:auto;padding:10px 20px;margin-top:0;" onclick="doLogin()">Login</button>
+      </div>
+      <div class="login-error" id="loginError">Incorrect PIN. Try again.</div>
+    </div>
+    <div style="margin-top:14px;padding-top:14px;border-top:1px solid #f0f0f0;font-size:11px;color:#aaa;text-align:center;">
+      Default PIN for all accounts is <strong>1234</strong> — change yours after logging in.
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="appScreen" style="display:none;">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="logo">BM <span>Lease</span></div>
+      <div class="tagline" id="appTagline">Pipeline</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <div class="user-chip">
+        <div class="chip-avatar" id="chipAvatar"></div>
+        <span class="chip-name" id="chipName"></span>
+      </div>
+      <button class="topbar-btn" onclick="openPinModal()">Change PIN</button>
+      <button class="topbar-btn danger" onclick="logout()">Sign out</button>
+    </div>
+  </div>
+  <div id="bossTabs" style="display:none;" class="boss-tabs">
+    <button class="boss-tab active" onclick="showBossView('overview',this)">Overview</button>
+    <button class="boss-tab" onclick="showBossView('all',this)">All deals</button>
+  </div>
+  <div id="notifBar" style="display:none;" class="notif-banner"></div>
+  <div class="page" id="mainPage"></div>
+</div>
+
+<!-- DEAL MODAL -->
+<div class="modal-overlay" id="dealModal" onclick="handleModalClick(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Add new deal</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">Company name *</label><input class="form-input" id="fCompany" placeholder="e.g. Juhayna Food Industries"></div>
+      <div class="form-group"><label class="form-label">Contact person *</label><input class="form-input" id="fContact" placeholder="Name & title"></div>
+      <div class="form-group"><label class="form-label">Asset type</label><input class="form-input" id="fAsset" placeholder="e.g. Warehouse, Machinery"></div>
+      <div class="form-group"><label class="form-label">Product type</label>
+        <select class="form-select" id="fProduct">
+          <option value="SLB">Sale & leaseback</option>
+          <option value="DL">Direct lease</option>
+          <option value="TBD">To be determined</option>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Deal size (EGP)</label><input class="form-input" id="fSize" placeholder="e.g. 5M, 10M, 50M"></div>
+      <div class="form-group"><label class="form-label">Follow-up date</label><input class="form-input" id="fFollowup" type="date"></div>
+      <div class="form-group"><label class="form-label">Timeline</label><input class="form-input" id="fTimeline" placeholder="e.g. Q3 2026"></div>
+      <div class="form-group"><label class="form-label">How sourced</label>
+        <select class="form-select" id="fSource">
+          <option value="AI Tool">AI sourcing tool</option>
+          <option value="Referral">Referral</option>
+          <option value="Cold outreach">Cold outreach</option>
+          <option value="Inbound">Inbound inquiry</option>
+          <option value="Event">Event / conference</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="form-group full"><label class="form-label">Stage *</label>
+        <div class="stage-selector">
+          <button class="stage-opt selected" onclick="selectStage(this,'Meeting Set')">Meeting set</button>
+          <button class="stage-opt" onclick="selectStage(this,'Offer Sent')">Offer sent</button>
+          <button class="stage-opt" onclick="selectStage(this,'Investigation')">Investigation</button>
+          <button class="stage-opt" onclick="selectStage(this,'Credit')">Credit</button>
+          <button class="stage-opt" onclick="selectStage(this,'ICC')">ICC</button>
+          <button class="stage-opt" onclick="selectStage(this,'Approval')">Approval</button>
+          <button class="stage-opt" onclick="selectStage(this,'Executed')">Executed</button>
+        </div>
+      </div>
+      <div class="form-group full"><label class="form-label">Next steps</label><input class="form-input" id="fNextSteps" placeholder="e.g. Send proposal by Friday"></div>
+      <div class="form-group full">
+        <label class="form-label">Stage notes</label>
+        <div class="stage-notes-tabs" id="stageNotesTabs"></div>
+        <div id="stageNotesAreas"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="saveDeal()">Save deal</button>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL PANEL -->
+<div class="detail-overlay" id="detailOverlay" onclick="closeDetail()"></div>
+<div class="detail-panel" id="detailPanel">
+  <div class="panel-header">
+    <div><div class="panel-company" id="pCompany"></div><div class="panel-contact" id="pContact"></div></div>
+    <button class="modal-close" onclick="closeDetail()">✕</button>
+  </div>
+  <div id="pOwnerRow" style="display:none;margin-bottom:12px;">
+    <div class="panel-label">BD Specialist</div><div class="panel-value" id="pOwner"></div>
+  </div>
+  <div id="bossCommentSection" style="display:none;"></div>
+  <div class="panel-section">
+    <div class="panel-label">Stage progress</div>
+    <div class="stage-progress">
+      <div class="stage-step" id="sp1"></div><div class="stage-step" id="sp2"></div><div class="stage-step" id="sp3"></div>
+      <div class="stage-step" id="sp4"></div><div class="stage-step" id="sp5"></div><div class="stage-step" id="sp6"></div><div class="stage-step" id="sp7"></div>
+    </div>
+    <div class="stage-labels"><span>Meeting</span><span>Offer</span><span>Invest.</span><span>Credit</span><span>ICC</span><span>Approval</span><span>Executed</span></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+    <div><div class="panel-label">Product</div><div class="panel-value" id="pProduct"></div></div>
+    <div><div class="panel-label">Deal size</div><div class="panel-value" id="pSize"></div></div>
+    <div><div class="panel-label">Asset type</div><div class="panel-value" id="pAsset"></div></div>
+    <div><div class="panel-label">Timeline</div><div class="panel-value" id="pTimeline"></div></div>
+    <div><div class="panel-label">Follow-up date</div><div class="panel-value" id="pFollowup"></div></div>
+    <div><div class="panel-label">Deal age</div><div class="panel-value" id="pAge"></div></div>
+  </div>
+  <div class="panel-section"><div class="panel-label">Next steps</div><div class="panel-value" id="pNextSteps"></div></div>
+  <div class="panel-section" id="pStageNotesSection"></div>
+  <div class="panel-section">
+    <div class="panel-label">Activity log</div>
+    <div class="activity-log" id="pActivityLog"></div>
+  </div>
+  <div id="panelEditBtn" style="margin-top:8px;">
+    <button class="btn-primary" style="width:100%;justify-content:center;" onclick="editFromPanel()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      Edit deal
+    </button>
+  </div>
+</div>
+
+<!-- PIN MODAL -->
+<div class="pin-modal-overlay" id="pinModal" onclick="if(event.target===this)closePinModal()">
+  <div class="pin-modal">
+    <h3>Change your PIN</h3>
+    <p>Choose a new 4-digit PIN.</p>
+    <div class="pin-form-group"><label class="pin-form-label">Current PIN</label><input class="pin-form-input" id="pmCurrent" type="password" maxlength="4" placeholder="••••" inputmode="numeric"></div>
+    <div class="pin-form-group"><label class="pin-form-label">New PIN</label><input class="pin-form-input" id="pmNew" type="password" maxlength="4" placeholder="••••" inputmode="numeric"></div>
+    <div class="pin-form-group"><label class="pin-form-label">Confirm new PIN</label><input class="pin-form-input" id="pmConfirm" type="password" maxlength="4" placeholder="••••" inputmode="numeric"></div>
+    <div class="pin-msg error" id="pmError"></div>
+    <div class="pin-msg success" id="pmSuccess">✓ PIN changed successfully!</div>
+    <div class="pin-modal-footer">
+      <button class="btn-cancel" style="flex:1;" onclick="closePinModal()">Cancel</button>
+      <button class="btn-save" style="flex:1;" onclick="savePinChange()">Save PIN</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STAGES = ['Meeting Set','Offer Sent','Investigation','Credit','ICC','Approval','Executed'];
+
+const USERS = [
+  { id:'taher',  name:'Taher',    role:'BD Specialist', pin:'1234', color:'#0057B8' },
+  { id:'user2',  name:'Member 2', role:'BD Specialist', pin:'1234', color:'#0a7c52' },
+  { id:'user3',  name:'Member 3', role:'BD Specialist', pin:'1234', color:'#9a5e00' },
+  { id:'user4',  name:'Member 4', role:'BD Specialist', pin:'1234', color:'#5b1fa3' },
+  { id:'user5',  name:'Member 5', role:'BD Specialist', pin:'1234', color:'#b91c1c' },
+  { id:'user6',  name:'Member 6', role:'BD Specialist', pin:'1234', color:'#0e7490' },
+  { id:'boss',   name:'Manager',  role:'Team Manager',  pin:'1234', color:'#c9a800', isBoss:true },
+];
+
+let currentUser=null, editingId=null, selectedStage='Meeting Set', activeStageFilter='all', bossView='overview', viewingDealId=null, viewingOwnerId=null, searchQuery='';
+
+/* ── STORAGE ── */
+function getDeals(uid){ return JSON.parse(localStorage.getItem('bmlease_deals_'+uid)||'[]'); }
+function saveDeals(uid,d){ localStorage.setItem('bmlease_deals_'+uid,JSON.stringify(d)); }
+function getAllDeals(){ let a=[]; USERS.filter(u=>!u.isBoss).forEach(u=>getDeals(u.id).forEach(d=>a.push({...d,_owner:u.id,_ownerName:u.name,_ownerColor:u.color}))); return a; }
+function getBossComments(dealId){ return JSON.parse(localStorage.getItem('bmlease_bcomment_'+dealId)||'null'); }
+function saveBossComment(dealId,text){ localStorage.setItem('bmlease_bcomment_'+dealId,JSON.stringify({text,time:new Date().toISOString()})); }
+function genId(){ return Date.now().toString(36)+Math.random().toString(36).substr(2); }
+function stageIdx(s){ return STAGES.indexOf(s); }
+function stageCls(s){ return {'Meeting Set':'stage-meeting-set','Offer Sent':'stage-offer-sent','Investigation':'stage-investigation','Credit':'stage-credit','ICC':'stage-icc','Approval':'stage-approval','Executed':'stage-executed'}[s]||'stage-meeting-set'; }
+function initials(n){ return n.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2); }
+function getUserPin(uid){ return localStorage.getItem('bmlease_pin_'+uid)||USERS.find(u=>u.id===uid)?.pin||'1234'; }
+
+/* ── DATES & AGE ── */
+function daysBetween(a,b){ return Math.floor((new Date(b)-new Date(a))/(1000*60*60*24)); }
+function dealAge(d){ const ref=d.stageEnteredAt||d.createdAt||d.updatedAt; return ref?daysBetween(ref,new Date().toISOString()):0; }
+function ageChip(days){ if(days<=7) return `<span class="age-chip age-ok">${days}d</span>`; if(days<=21) return `<span class="age-chip age-warn">${days}d</span>`; return `<span class="age-chip age-old">${days}d ⚠</span>`; }
+function followupChip(date){ if(!date) return '—'; const today=new Date().toISOString().slice(0,10); if(date<today) return `<span class="followup-chip followup-overdue">Overdue</span>`; const diff=daysBetween(today,date); if(diff<=2) return `<span class="followup-chip followup-soon">In ${diff}d</span>`; return `<span class="followup-chip followup-ok">${date}</span>`; }
+function isOverdue(d){ if(!d.followupDate) return false; return d.followupDate<new Date().toISOString().slice(0,10); }
+
+/* ── LOGIN ── */
+let selectedUserId=null;
+function buildLoginScreen(){
+  document.getElementById('userGrid').innerHTML=USERS.map(u=>`
+    <div class="user-btn ${u.isBoss?'boss':''}" onclick="selectUser('${u.id}')">
+      <div class="user-avatar" style="background:${u.color}20;color:${u.color};">${initials(u.name)}</div>
+      <div class="user-name">${u.name}</div><div class="user-role">${u.role}</div>
+    </div>`).join('');
+}
+function selectUser(id){
+  selectedUserId=id;
+  document.querySelectorAll('.user-btn').forEach(b=>b.classList.remove('selected'));
+  event.currentTarget.classList.add('selected');
+  const u=USERS.find(x=>x.id===id);
+  document.getElementById('pinSection').style.display='block';
+  document.getElementById('pinLabel').textContent=`Enter PIN for ${u.name}`;
+  document.getElementById('pinInput').value='';
+  document.getElementById('loginError').style.display='none';
+  document.getElementById('pinInput').focus();
+}
+function doLogin(){
+  if(!selectedUserId) return;
+  const u=USERS.find(x=>x.id===selectedUserId);
+  if(document.getElementById('pinInput').value===getUserPin(u.id)){
+    currentUser=u;
+    document.getElementById('loginScreen').style.display='none';
+    document.getElementById('appScreen').style.display='block';
+    bootApp();
+  } else {
+    document.getElementById('loginError').style.display='block';
+    document.getElementById('pinInput').value='';
+    document.getElementById('pinInput').focus();
+  }
+}
+function logout(){
+  currentUser=null; selectedUserId=null; activeStageFilter='all'; searchQuery='';
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('appScreen').style.display='none';
+  document.getElementById('pinSection').style.display='none';
+  document.querySelectorAll('.user-btn').forEach(b=>b.classList.remove('selected'));
+}
+
+/* ── BOOT ── */
+function bootApp(){
+  document.getElementById('chipAvatar').textContent=initials(currentUser.name);
+  document.getElementById('chipAvatar').style.cssText=`background:${currentUser.color};color:#fff;`;
+  document.getElementById('chipName').textContent=currentUser.name;
+  if(currentUser.isBoss){
+    document.getElementById('appTagline').textContent='Team overview';
+    document.getElementById('bossTabs').style.display='flex';
+    document.getElementById('notifBar').style.display='none';
+    renderBossView();
+  } else {
+    document.getElementById('appTagline').textContent='My pipeline';
+    document.getElementById('bossTabs').style.display='none';
+    showNotifications();
+    renderMemberPipeline();
+  }
+}
+
+/* ── NOTIFICATIONS ── */
+function showNotifications(){
+  const deals=getDeals(currentUser.id);
+  const overdue=deals.filter(d=>isOverdue(d));
+  const today=new Date().toISOString().slice(0,10);
+  const dueToday=deals.filter(d=>d.followupDate===today);
+  if(!overdue.length && !dueToday.length){ document.getElementById('notifBar').style.display='none'; return; }
+  let html='<span class="notif-label">🔔 Follow-ups:</span>';
+  overdue.forEach(d=>{ html+=`<span class="notif-item overdue">Overdue: ${d.company}</span>`; });
+  dueToday.forEach(d=>{ if(!isOverdue(d)) html+=`<span class="notif-item">Due today: ${d.company}</span>`; });
+  document.getElementById('notifBar').innerHTML=html;
+  document.getElementById('notifBar').style.display='flex';
+}
+
+/* ── MEMBER PIPELINE ── */
+function renderMemberPipeline(){
+  const deals=getDeals(currentUser.id);
+  let filtered=activeStageFilter==='all'?[...deals]:deals.filter(d=>d.stage===activeStageFilter);
+  if(searchQuery) filtered=filtered.filter(d=>d.company.toLowerCase().includes(searchQuery)||d.contact.toLowerCase().includes(searchQuery));
+  const total=deals.length;
+  const active=deals.filter(d=>d.stage!=='Executed').length;
+  const offerOut=deals.filter(d=>d.stage==='Offer Sent').length;
+  const executed=deals.filter(d=>d.stage==='Executed').length;
+  let pipeVal=0; deals.filter(d=>d.stage!=='Executed').forEach(d=>{const n=parseFloat((d.size||'0').replace(/[^0-9.]/g,''));if(!isNaN(n))pipeVal+=n;});
+  let execVal=0; deals.filter(d=>d.stage==='Executed').forEach(d=>{const n=parseFloat((d.size||'0').replace(/[^0-9.]/g,''));if(!isNaN(n))execVal+=n;});
+
+  document.getElementById('mainPage').innerHTML=`
+    <div class="page-header">
+      <div><h1>My pipeline</h1><p>Your deals tracked from meeting to execution</p></div>
+      <div class="page-header-actions">
+        <button class="btn-outline" onclick="exportToExcel()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export Excel
+        </button>
+        <button class="btn-primary" onclick="openModal()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add deal
+        </button>
+      </div>
+    </div>
+    <div class="metrics" style="grid-template-columns:repeat(6,1fr);">
+      <div class="metric-card"><div class="metric-label">Total</div><div class="metric-value">${total}</div></div>
+      <div class="metric-card blue"><div class="metric-label">In progress</div><div class="metric-value">${active}</div></div>
+      <div class="metric-card amber"><div class="metric-label">Offers out</div><div class="metric-value">${offerOut}</div></div>
+      <div class="metric-card green"><div class="metric-label">Executed</div><div class="metric-value">${executed}</div></div>
+      <div class="metric-card"><div class="metric-label">Pipeline value</div><div class="metric-value" style="font-size:15px;">${pipeVal>0?pipeVal+'M EGP':'—'}</div></div>
+      <div class="metric-card green"><div class="metric-label">Executed value</div><div class="metric-value" style="font-size:15px;">${execVal>0?execVal+'M EGP':'—'}</div></div>
+    </div>
+    <div class="search-bar">
+      <input class="search-input" placeholder="Search company or contact..." value="${searchQuery}" oninput="searchQuery=this.value.toLowerCase();renderMemberPipeline()">
+    </div>
+    <div class="filter-bar">
+      <span class="filter-label">Filter</span>
+      ${['all',...STAGES].map(s=>`<button class="stage-pill ${activeStageFilter===s?'active':''}" onclick="setFilter('${s}',this)">${s==='all'?'All':s}</button>`).join('')}
+    </div>
+    <div class="deals-table">
+      <div class="table-header th-own">
+        <div>Company</div><div>Stage</div><div>Product</div><div>Follow-up</div><div>Age</div><div>Deal size</div><div>Next steps</div><div></div>
+      </div>
+      <div>${filtered.length===0
+        ?`<div class="no-deals-msg">${total===0?'No deals yet — click <strong>Add deal</strong>':'No deals match this filter'}</div>`
+        :filtered.map(d=>`
+        <div class="deal-row th-own ${isOverdue(d)?'overdue-row':''}" onclick="openDetail('${d.id}',false)">
+          <div><div class="deal-company">${d.company}</div><div class="deal-contact">${d.contact}</div><div class="deal-meta"><span>${d.source||''}</span></div></div>
+          <div><span class="stage-badge ${stageCls(d.stage)}">${d.stage}</span></div>
+          <div><span class="product-tag ${d.product==='SLB'?'tag-slb':d.product==='DL'?'tag-dl':''}">${d.product||'—'}</span></div>
+          <div>${followupChip(d.followupDate)}</div>
+          <div>${ageChip(dealAge(d))}</div>
+          <div style="font-size:13px;">${d.size?d.size+' EGP':'—'}</div>
+          <div style="font-size:12px;color:#555;">${d.nextSteps||'—'}</div>
+          <div class="row-actions" onclick="event.stopPropagation()">
+            <button class="icon-btn" onclick="openEditModal('${d.id}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+            <button class="icon-btn delete" onclick="deleteDeal('${d.id}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>
+          </div>
+        </div>`).join('')}
+      </div>
+    </div>`;
+}
+
+/* ── BOSS VIEW ── */
+function showBossView(view,btn){ bossView=view; document.querySelectorAll('.boss-tab').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); renderBossView(); }
+function renderBossView(){ bossView==='overview'?renderBossOverview():renderBossAllDeals(); }
+
+function renderBossOverview(){
+  const allDeals=getAllDeals(), members=USERS.filter(u=>!u.isBoss);
+  const total=allDeals.length, executed=allDeals.filter(d=>d.stage==='Executed').length, offers=allDeals.filter(d=>d.stage==='Offer Sent').length;
+  let pipeVal=0; allDeals.filter(d=>d.stage!=='Executed').forEach(d=>{const n=parseFloat((d.size||'0').replace(/[^0-9.]/g,''));if(!isNaN(n))pipeVal+=n;});
+  let execVal=0; allDeals.filter(d=>d.stage==='Executed').forEach(d=>{const n=parseFloat((d.size||'0').replace(/[^0-9.]/g,''));if(!isNaN(n))execVal+=n;});
+  document.getElementById('mainPage').innerHTML=`
+    <div class="page-header">
+      <div><h1>Team overview</h1><p>Full pipeline across all BD specialists</p></div>
+      <button class="btn-outline" onclick="exportToExcel(true)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export all to Excel
+      </button>
+    </div>
+    <div class="metrics" style="grid-template-columns:repeat(7,1fr);">
+      <div class="metric-card"><div class="metric-label">Total deals</div><div class="metric-value">${total}</div></div>
+      <div class="metric-card blue"><div class="metric-label">Active</div><div class="metric-value">${allDeals.filter(d=>d.stage!=='Executed').length}</div></div>
+      <div class="metric-card amber"><div class="metric-label">Offers out</div><div class="metric-value">${offers}</div></div>
+      <div class="metric-card green"><div class="metric-label">Executed</div><div class="metric-value">${executed}</div></div>
+      <div class="metric-card blue"><div class="metric-label">Pipeline value</div><div class="metric-value" style="font-size:14px;">${pipeVal>0?pipeVal+'M':'—'}</div></div>
+      <div class="metric-card green"><div class="metric-label">Executed value</div><div class="metric-value" style="font-size:14px;">${execVal>0?execVal+'M':'—'}</div></div>
+      <div class="metric-card"><div class="metric-label">Specialists</div><div class="metric-value">${members.length}</div></div>
+    </div>
+    <div class="overview-grid">
+      ${members.map(u=>{
+        const ud=getDeals(u.id);
+        let uPipe=0; ud.filter(d=>d.stage!=='Executed').forEach(d=>{const n=parseFloat((d.size||'0').replace(/[^0-9.]/g,''));if(!isNaN(n))uPipe+=n;});
+        return `<div class="member-card">
+          <div class="mc-header">
+            <div class="mc-avatar" style="background:${u.color};">${initials(u.name)}</div>
+            <div><div class="mc-name">${u.name}</div><div class="mc-stats">${ud.length} deal${ud.length!==1?'s':''} · ${ud.filter(d=>d.stage==='Executed').length} executed · ${uPipe>0?uPipe+'M EGP pipeline':''}</div></div>
+          </div>
+          <div class="mc-deals">
+            ${ud.length===0?'<div class="mc-empty">No deals yet</div>':ud.slice(0,5).map(d=>`
+            <div class="mc-deal-row ${isOverdue(d)?'overdue-row':''}" onclick="openDetail('${d.id}',true,'${u.id}')">
+              <div class="mc-deal-name">${d.company}</div>
+              <span class="stage-badge ${stageCls(d.stage)}">${d.stage}</span>
+            </div>`).join('')}
+            ${ud.length>5?`<div style="font-size:11px;color:#aaa;text-align:center;padding-top:4px;">+${ud.length-5} more</div>`:''}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+function renderBossAllDeals(){
+  const allDeals=getAllDeals();
+  let filtered=activeStageFilter==='all'?[...allDeals]:allDeals.filter(d=>d.stage===activeStageFilter);
+  if(searchQuery) filtered=filtered.filter(d=>d.company.toLowerCase().includes(searchQuery)||d._ownerName.toLowerCase().includes(searchQuery));
+  document.getElementById('mainPage').innerHTML=`
+    <div class="page-header">
+      <div><h1>All deals</h1><p>Every deal across the team</p></div>
+    </div>
+    <div class="search-bar">
+      <input class="search-input" placeholder="Search company or specialist..." value="${searchQuery}" oninput="searchQuery=this.value.toLowerCase();renderBossAllDeals()">
+    </div>
+    <div class="filter-bar">
+      <span class="filter-label">Filter</span>
+      ${['all',...STAGES].map(s=>`<button class="stage-pill ${activeStageFilter===s?'active':''}" onclick="setFilter('${s}',this)">${s==='all'?'All':s}</button>`).join('')}
+    </div>
+    <div class="deals-table">
+      <div class="table-header th-member">
+        <div>Company</div><div>Specialist</div><div>Stage</div><div>Product</div><div>Follow-up</div><div>Age</div><div>Deal size</div><div></div>
+      </div>
+      <div>${filtered.length===0?'<div class="no-deals-msg">No deals found</div>':filtered.map(d=>`
+        <div class="deal-row th-member ${isOverdue(d)?'overdue-row':''}" onclick="openDetail('${d.id}',true,'${d._owner}')">
+          <div><div class="deal-company">${d.company}</div><div class="deal-contact">${d.contact}</div></div>
+          <div><span class="member-chip" style="background:${d._ownerColor}15;color:${d._ownerColor};"><span class="dot" style="background:${d._ownerColor};">${initials(d._ownerName)}</span>${d._ownerName}</span></div>
+          <div><span class="stage-badge ${stageCls(d.stage)}">${d.stage}</span></div>
+          <div><span class="product-tag ${d.product==='SLB'?'tag-slb':d.product==='DL'?'tag-dl':''}">${d.product||'—'}</span></div>
+          <div>${followupChip(d.followupDate)}</div>
+          <div>${ageChip(dealAge(d))}</div>
+          <div style="font-size:13px;">${d.size?d.size+' EGP':'—'}</div>
+          <div class="row-actions" onclick="event.stopPropagation()"></div>
+        </div>`).join('')}
+      </div>
+    </div>`;
+}
+
+/* ── STAGE NOTES UI ── */
+function buildStageNotesTabs(existingNotes){
+  const tabs=document.getElementById('stageNotesTabs');
+  const areas=document.getElementById('stageNotesAreas');
+  if(!tabs||!areas) return;
+  tabs.innerHTML=STAGES.map((s,i)=>`<button class="sn-tab ${i===0?'active':''}" onclick="switchStageNote(this,'sna-${i}')">${s}</button>`).join('');
+  areas.innerHTML=STAGES.map((s,i)=>`<textarea id="sna-${i}" class="form-textarea stage-note-area ${i===0?'active':''}" placeholder="Notes for ${s} stage..." style="margin-top:6px;">${existingNotes&&existingNotes[s]?existingNotes[s]:''}</textarea>`).join('');
+}
+function switchStageNote(btn,areaId){
+  document.querySelectorAll('.sn-tab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.stage-note-area').forEach(a=>a.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(areaId).classList.add('active');
+}
+function getStageNotes(){
+  const notes={};
+  STAGES.forEach((s,i)=>{ const el=document.getElementById('sna-'+i); if(el&&el.value.trim()) notes[s]=el.value.trim(); });
+  return notes;
+}
+
+/* ── DEAL CRUD ── */
+function openModal(){
+  editingId=null; selectedStage='Meeting Set';
+  document.getElementById('modalTitle').textContent='Add new deal';
+  ['fCompany','fContact','fAsset','fSize','fTimeline','fNextSteps','fFollowup'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('fProduct').value='SLB';
+  document.getElementById('fSource').value='AI Tool';
+  document.querySelectorAll('.stage-opt').forEach((b,i)=>b.classList.toggle('selected',i===0));
+  buildStageNotesTabs({});
+  document.getElementById('dealModal').classList.add('open');
+}
+function openEditModal(id){
+  const deals=getDeals(currentUser.id), d=deals.find(x=>x.id===id); if(!d) return;
+  editingId=id; selectedStage=d.stage;
+  document.getElementById('modalTitle').textContent='Edit deal';
+  document.getElementById('fCompany').value=d.company;
+  document.getElementById('fContact').value=d.contact;
+  document.getElementById('fAsset').value=d.asset||'';
+  document.getElementById('fProduct').value=d.product||'SLB';
+  document.getElementById('fSize').value=d.size||'';
+  document.getElementById('fTimeline').value=d.timeline||'';
+  document.getElementById('fSource').value=d.source||'AI Tool';
+  document.getElementById('fNextSteps').value=d.nextSteps||'';
+  document.getElementById('fFollowup').value=d.followupDate||'';
+  document.querySelectorAll('.stage-opt').forEach(b=>{
+    const map={'Meeting set':'Meeting Set','Offer sent':'Offer Sent','Investigation':'Investigation','Credit':'Credit','ICC':'ICC','Approval':'Approval','Executed':'Executed'};
+    b.classList.toggle('selected',map[b.textContent.trim()]===d.stage||b.textContent.trim()===d.stage);
+  });
+  buildStageNotesTabs(d.stageNotes||{});
+  document.getElementById('dealModal').classList.add('open');
+}
+function closeModal(){ document.getElementById('dealModal').classList.remove('open'); }
+function handleModalClick(e){ if(e.target===document.getElementById('dealModal')) closeModal(); }
+function selectStage(btn,stage){ document.querySelectorAll('.stage-opt').forEach(b=>b.classList.remove('selected')); btn.classList.add('selected'); selectedStage=stage; }
+
+function saveDeal(){
+  const company=document.getElementById('fCompany').value.trim();
+  const contact=document.getElementById('fContact').value.trim();
+  if(!company||!contact){ alert('Please enter company name and contact.'); return; }
+  const deals=getDeals(currentUser.id);
+  const now=new Date().toISOString();
+  const stageNotes=getStageNotes();
+  if(editingId){
+    const i=deals.findIndex(x=>x.id===editingId);
+    if(i!==-1){
+      const old=deals[i];
+      const changes=[];
+      if(old.company!==company) changes.push(`Company: "${old.company}" → "${company}"`);
+      if(old.stage!==selectedStage) changes.push(`Stage: "${old.stage}" → "${selectedStage}"`);
+      if(old.size!==document.getElementById('fSize').value.trim()) changes.push(`Size updated`);
+      if(old.nextSteps!==document.getElementById('fNextSteps').value.trim()) changes.push(`Next steps updated`);
+      if(old.followupDate!==document.getElementById('fFollowup').value) changes.push(`Follow-up date updated`);
+      const log=old.activityLog||[];
+      if(changes.length) log.unshift({type:'edit',text:changes.join(', '),time:now,by:currentUser.name});
+      const stageEnteredAt=(old.stage!==selectedStage)?now:old.stageEnteredAt;
+      deals[i]={...old,company,contact,asset:document.getElementById('fAsset').value.trim(),product:document.getElementById('fProduct').value,size:document.getElementById('fSize').value.trim(),timeline:document.getElementById('fTimeline').value.trim(),source:document.getElementById('fSource').value,stage:selectedStage,nextSteps:document.getElementById('fNextSteps').value.trim(),followupDate:document.getElementById('fFollowup').value,stageNotes,activityLog:log,stageEnteredAt,updatedAt:now};
+    }
+  } else {
+    const id=genId();
+    const log=[{type:'create',text:'Deal created',time:now,by:currentUser.name}];
+    deals.unshift({id,company,contact,asset:document.getElementById('fAsset').value.trim(),product:document.getElementById('fProduct').value,size:document.getElementById('fSize').value.trim(),timeline:document.getElementById('fTimeline').value.trim(),source:document.getElementById('fSource').value,stage:selectedStage,nextSteps:document.getElementById('fNextSteps').value.trim(),followupDate:document.getElementById('fFollowup').value,stageNotes,activityLog:log,stageEnteredAt:now,createdAt:now,updatedAt:now});
+  }
+  saveDeals(currentUser.id,deals);
+  closeModal();
+  showNotifications();
+  renderMemberPipeline();
+}
+
+function deleteDeal(id){
+  if(!confirm('Delete this deal?')) return;
+  let deals=getDeals(currentUser.id).filter(d=>d.id!==id);
+  saveDeals(currentUser.id,deals);
+  if(viewingDealId===id) closeDetail();
+  showNotifications();
+  renderMemberPipeline();
+}
+function setFilter(stage,btn){ activeStageFilter=stage; if(currentUser.isBoss) renderBossAllDeals(); else renderMemberPipeline(); }
+
+/* ── DETAIL PANEL ── */
+function openDetail(id,isBossView,ownerId){
+  const deals=isBossView?getDeals(ownerId):getDeals(currentUser.id);
+  const d=deals.find(x=>x.id===id); if(!d) return;
+  viewingDealId=id; viewingOwnerId=ownerId||currentUser.id;
+  document.getElementById('pCompany').textContent=d.company;
+  document.getElementById('pContact').textContent=d.contact;
+  document.getElementById('pProduct').textContent=d.product==='SLB'?'Sale & leaseback':d.product==='DL'?'Direct lease':'TBD';
+  document.getElementById('pSize').textContent=d.size?d.size+' EGP':'—';
+  document.getElementById('pAsset').textContent=d.asset||'—';
+  document.getElementById('pTimeline').textContent=d.timeline||'—';
+  document.getElementById('pNextSteps').textContent=d.nextSteps||'—';
+  document.getElementById('pFollowup').textContent=d.followupDate||'—';
+  document.getElementById('pAge').textContent=dealAge(d)+' days in stage';
+  const si=stageIdx(d.stage);
+  for(let i=1;i<=7;i++){ const el=document.getElementById('sp'+i); if(el) el.classList.toggle('done',i<=si+1); }
+
+  // Stage notes
+  const sn=d.stageNotes||{};
+  const snHtml=Object.keys(sn).filter(k=>sn[k]).map(k=>`<div style="margin-bottom:8px;"><div style="font-size:11px;font-weight:600;color:#0057B8;margin-bottom:3px;">${k}</div><div style="font-size:13px;color:#333;line-height:1.5;">${sn[k]}</div></div>`).join('');
+  document.getElementById('pStageNotesSection').innerHTML=snHtml?`<div class="panel-label">Stage notes</div>${snHtml}`:'';
+
+  // Activity log
+  const log=d.activityLog||[];
+  document.getElementById('pActivityLog').innerHTML=log.length===0?'<div style="font-size:12px;color:#aaa;">No activity yet</div>':log.map(a=>`
+    <div class="activity-item">
+      <div class="activity-dot ${a.type==='create'?'create':''}"></div>
+      <div class="activity-body">
+        <div class="activity-text">${a.text}</div>
+        <div class="activity-time">${new Date(a.time).toLocaleDateString('en-EG',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})} · ${a.by}</div>
+      </div>
+    </div>`).join('');
+
+  // Owner row
+  if(isBossView){
+    const owner=USERS.find(u=>u.id===ownerId);
+    document.getElementById('pOwner').textContent=owner?owner.name:'—';
+    document.getElementById('pOwnerRow').style.display='block';
+    document.getElementById('panelEditBtn').style.display='none';
+    // Boss comment section
+    const bc=getBossComments(id);
+    document.getElementById('bossCommentSection').style.display='block';
+    document.getElementById('bossCommentSection').innerHTML=`
+      <div class="boss-comment-box">
+        <div class="boss-comment-label">Manager comment</div>
+        ${bc?`<div class="boss-comment-text">${bc.text}</div><div class="boss-comment-time">${new Date(bc.time).toLocaleDateString('en-EG',{day:'numeric',month:'short'})}</div>`:'<div style="font-size:12px;color:#aaa;">No comment yet</div>'}
+      </div>
+      <textarea class="boss-comment-input" id="bossCommentInput" placeholder="Add or update your comment on this deal...">${bc?bc.text:''}</textarea>
+      <button class="btn-primary" style="width:100%;justify-content:center;margin-bottom:12px;" onclick="saveBossCommentUI('${id}')">Save comment</button>`;
+  } else {
+    document.getElementById('pOwnerRow').style.display='none';
+    document.getElementById('panelEditBtn').style.display='block';
+    // Show boss comment to member (read only)
+    const bc=getBossComments(id);
+    document.getElementById('bossCommentSection').style.display=bc?'block':'none';
+    if(bc) document.getElementById('bossCommentSection').innerHTML=`
+      <div class="boss-comment-box">
+        <div class="boss-comment-label">📌 Manager comment</div>
+        <div class="boss-comment-text">${bc.text}</div>
+        <div class="boss-comment-time">${new Date(bc.time).toLocaleDateString('en-EG',{day:'numeric',month:'short'})}</div>
+      </div>`;
+  }
+  document.getElementById('detailOverlay').classList.add('open');
+  document.getElementById('detailPanel').classList.add('open');
+}
+
+function saveBossCommentUI(dealId){
+  const text=document.getElementById('bossCommentInput').value.trim();
+  if(!text) return;
+  saveBossComment(dealId,text);
+  openDetail(dealId,true,viewingOwnerId);
+}
+
+function closeDetail(){ document.getElementById('detailOverlay').classList.remove('open'); document.getElementById('detailPanel').classList.remove('open'); viewingDealId=null; }
+function editFromPanel(){ const id=viewingDealId; closeDetail(); if(id) openEditModal(id); }
+
+/* ── EXPORT TO EXCEL ── */
+function exportToExcel(allTeam){
+  const deals=allTeam?getAllDeals():getDeals(currentUser.id);
+  const headers=allTeam?['Specialist','Company','Contact','Stage','Product','Deal Size','Follow-up','Timeline','Next Steps','Age (days)']:['Company','Contact','Stage','Product','Deal Size','Follow-up','Timeline','Next Steps','Age (days)'];
+  const rows=deals.map(d=>{
+    const base=[d.company,d.contact,d.stage,d.product||'',d.size||'',d.followupDate||'',d.timeline||'',d.nextSteps||'',dealAge(d)];
+    return allTeam?[d._ownerName,...base]:base;
+  });
+  const csv=[headers,...rows].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download=`BMLease_Pipeline_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* ── PIN ── */
+function openPinModal(){ ['pmCurrent','pmNew','pmConfirm'].forEach(id=>document.getElementById(id).value=''); ['pmError','pmSuccess'].forEach(id=>document.getElementById(id).style.display='none'); document.getElementById('pinModal').classList.add('open'); document.getElementById('pmCurrent').focus(); }
+function closePinModal(){ document.getElementById('pinModal').classList.remove('open'); }
+function savePinChange(){
+  const cur=document.getElementById('pmCurrent').value, nw=document.getElementById('pmNew').value, cf=document.getElementById('pmConfirm').value;
+  const err=document.getElementById('pmError'), suc=document.getElementById('pmSuccess');
+  err.style.display='none'; suc.style.display='none';
+  if(cur!==getUserPin(currentUser.id)){ err.textContent='Current PIN is incorrect.'; err.style.display='block'; return; }
+  if(!/^\d{4}$/.test(nw)){ err.textContent='New PIN must be exactly 4 digits.'; err.style.display='block'; return; }
+  if(nw!==cf){ err.textContent='PINs do not match.'; err.style.display='block'; return; }
+  localStorage.setItem('bmlease_pin_'+currentUser.id,nw);
+  suc.style.display='block';
+  setTimeout(()=>closePinModal(),1500);
+}
+
+/* ── INIT ── */
+buildLoginScreen();
+</script>
+</body>
+</html>
